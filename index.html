@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Порівняння десяткових дробів</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Comfortaa:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f4ff;
+    --card: #ffffff;
+    --primary: #4361ee;
+    --primary-light: #eef0ff;
+    --success: #06d6a0;
+    --warning: #ffb703;
+    --error: #ef233c;
+    --text: #2b2d42;
+    --muted: #8d99ae;
+    --shadow: 0 8px 32px rgba(67,97,238,0.13);
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 30px 16px;
+    background-image:
+      radial-gradient(circle at 15% 15%, #c8d6ff 0%, transparent 45%),
+      radial-gradient(circle at 85% 85%, #ffd6e8 0%, transparent 45%);
+  }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 {
+    font-family: 'Comfortaa', cursive;
+    font-size: 1.9rem; font-weight: 700;
+    color: var(--primary); letter-spacing: -0.5px;
+  }
+  header p { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 32px 36px;
+    width: 100%; max-width: 560px;
+  }
+  .score-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; padding-bottom: 16px;
+    border-bottom: 2px solid var(--bg);
+  }
+  .score-item { text-align: center; }
+  .score-item .val { font-size: 1.8rem; font-weight: 900; color: var(--primary); line-height: 1; }
+  .score-item .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+  .score-item.correct .val { color: var(--success); }
+  .score-item.wrong   .val { color: var(--error); }
+  .streak-badge {
+    display: none;
+    background: linear-gradient(135deg, #ff6b35, #f72585);
+    color: white; font-size: 0.78rem; font-weight: 800;
+    padding: 4px 14px; border-radius: 20px;
+    margin: 0 auto 16px; text-align: center; width: fit-content;
+    animation: popIn 0.4s cubic-bezier(.175,.885,.32,1.275);
+  }
+  @keyframes popIn { from { transform:scale(0.5); opacity:0; } to { transform:scale(1); opacity:1; } }
+  .task-label {
+    font-size: 0.78rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--muted); margin-bottom: 14px;
+  }
+  .comparison-row {
+    display: flex; align-items: center;
+    justify-content: center; gap: 14px; margin-bottom: 26px;
+  }
+  .number-box {
+    background: var(--primary-light); border-radius: 14px;
+    padding: 14px 26px; font-size: 2rem; font-weight: 900;
+    color: var(--primary); letter-spacing: 1px;
+    min-width: 120px; text-align: center;
+  }
+  .sign-selector { display: flex; flex-direction: column; gap: 5px; align-items: center; }
+  .sign-btn {
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 2.5px solid var(--primary); background: white;
+    font-size: 1.4rem; font-weight: 900; color: var(--primary);
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .sign-btn:hover { background: var(--primary); color: white; transform: scale(1.08); }
+  .sign-btn.selected {
+    background: var(--primary); color: white;
+    transform: scale(1.12);
+    box-shadow: 0 4px 16px rgba(67,97,238,0.35);
+  }
+  .sign-btn.eq { font-size: 1.1rem; width: 42px; height: 42px; }
+  .btn {
+    width: 100%; padding: 14px; border-radius: 14px; border: none;
+    font-family: 'Nunito', sans-serif; font-size: 1rem; font-weight: 800;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 16px rgba(67,97,238,0.3); }
+  .btn-primary:hover { background: #3451d1; transform: translateY(-2px); }
+  .btn-next {
+    background: linear-gradient(135deg, var(--primary), #7b2ff7);
+    color: white; box-shadow: 0 4px 16px rgba(67,97,238,0.3);
+  }
+  .btn-next:hover { transform: translateY(-2px); }
+  .feedback { margin-top: 20px; display: none; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .feedback.show { display: block; }
+  .feedback-badge {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 16px; border-radius: 12px;
+    font-weight: 700; font-size: 0.95rem; margin-bottom: 14px;
+  }
+  .feedback-badge.ok   { background: #d1fdf0; color: #0a7c5e; }
+  .feedback-badge.fail { background: #ffe0e5; color: #c0152e; }
+  .feedback-icon { font-size: 1.3rem; }
+  .hint-box {
+    background: #fffbf0; border: 2px dashed var(--warning);
+    border-radius: 14px; padding: 16px 18px; margin-top: 4px;
+  }
+  .hint-title {
+    font-size: 0.76rem; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--warning); margin-bottom: 12px;
+  }
+  .decomp-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .decomp-table th {
+    background: var(--primary); color: white;
+    padding: 7px 8px; text-align: center;
+    font-weight: 700; font-size: 0.76rem;
+  }
+  .decomp-table th:first-child { border-radius: 8px 0 0 0; }
+  .decomp-table th:last-child  { border-radius: 0 8px 0 0; }
+  .decomp-table td {
+    padding: 8px 10px; text-align: center;
+    border-bottom: 1px solid #f0e8d0;
+    font-weight: 600; color: var(--text);
+  }
+  .decomp-table tr:last-child td { border-bottom: none; }
+  .decomp-table tr:nth-child(even) td { background: #fdf5e0; }
+  .deciding {
+    text-decoration: underline;
+    text-decoration-color: var(--error);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 2.5px;
+    color: var(--error); font-weight: 900;
+  }
+  .decide-label {
+    display: inline-block; background: var(--error); color: white;
+    font-size: 0.62rem; font-weight: 800;
+    padding: 1px 6px; border-radius: 20px; margin-left: 4px;
+    vertical-align: middle; text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .correct-answer-note {
+    margin-top: 10px; font-size: 0.86rem;
+    color: var(--text); text-align: center;
+  }
+  .correct-answer-note strong { color: var(--primary); font-size: 1.05rem; }
+  @media (max-width: 480px) {
+    .card { padding: 22px 16px; }
+    .number-box { font-size: 1.5rem; padding: 12px 16px; min-width: 90px; }
+    header h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#128290; Тренажер</h1>
+  <p>Порівняння десяткових дробів &#128290; </p>
+</header>
+
+<div class="card">
+
+  <div class="score-bar">
+    <div class="score-item correct">
+      <div class="val" id="scoreCorrect">0</div>
+      <div class="lbl">Правильно</div>
+    </div>
+    <div class="score-item">
+      <div class="val" id="scoreTotal">0</div>
+      <div class="lbl">Усього</div>
+    </div>
+    <div class="score-item wrong">
+      <div class="val" id="scoreWrong">0</div>
+      <div class="lbl">Помилки</div>
+    </div>
+  </div>
+
+  <div class="streak-badge" id="streakBadge">&#128293; 3 поспіль!</div>
+
+  <div class="task-label">Порівняйте числа</div>
+
+  <div class="comparison-row">
+    <div class="number-box" id="numA">&#8212;</div>
+
+    <div class="sign-selector">
+      <button class="sign-btn" id="btnLt" onclick="selectSign('&lt;')">&lt;</button>
+      <button class="sign-btn eq"  id="btnEq" onclick="selectSign('=')">=</button>
+      <button class="sign-btn" id="btnGt" onclick="selectSign('&gt;')">&gt;</button>
+    </div>
+
+    <div class="number-box" id="numB">&#8212;</div>
+  </div>
+
+  <button class="btn btn-primary" id="checkBtn" onclick="checkAnswer()">Перевірити</button>
+
+  <div class="feedback" id="feedback">
+    <div class="feedback-badge ok" id="badgeOk">
+      <span class="feedback-icon">&#9989;</span>
+      <span id="okText">Правильно! Чудово!</span>
+    </div>
+    <div class="feedback-badge fail" id="badgeFail">
+      <span class="feedback-icon">&#10060;</span>
+      <span>Неправильно. Дивись підказку:</span>
+    </div>
+    <div class="hint-box" id="hintBox">
+      <div class="hint-title">&#128161; Підказка — розрядні доданки</div>
+      <table class="decomp-table" id="hintTable">
+        <thead>
+          <tr>
+            <th>Розряд</th>
+            <th id="colA">&#8212;</th>
+            <th id="colB">&#8212;</th>
+          </tr>
+        </thead>
+        <tbody id="hintBody"></tbody>
+      </table>
+      <div class="correct-answer-note" id="correctNote"></div>
+    </div>
+    <br>
+    <button class="btn btn-next" onclick="nextQuestion()">Наступне &#8594;</button>
+  </div>
+
+</div>
+
+<script>
+// ── helpers ──────────────────────────────────────────────────────────
+function rInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function rD()    { return rInt(0,9); }
+function rNZ()   { return rInt(1,9); }
+
+// Будує рядок з n цифр, остання — ненульова
+function makeDec(n){
+  let s='';
+  for(let i=0;i<n-1;i++) s+=rD();
+  s+=rNZ();
+  return s;
+}
+
+// ── генерація пар ────────────────────────────────────────────────────
+// Типи із вагами:
+// tenths(20) hundredths(20) thousandths(20) mixed_len(15) equal(10) int_diff(15)
+const TYPES = [
+  {id:'tenths',w:20},{id:'hundredths',w:20},{id:'thousandths',w:20},
+  {id:'mixed_len',w:15},{id:'equal',w:10},{id:'int_diff',w:15}
+];
+function pickType(){
+  const tot=TYPES.reduce((s,t)=>s+t.w,0);
+  let r=Math.random()*tot;
+  for(const t of TYPES){r-=t.w; if(r<=0)return t.id;}
+  return 'tenths';
+}
+
+function generatePair(){
+  const type=pickType();
+  let aStr,bStr;
+
+  if(type==='equal'){
+    const i=rInt(0,20), dec=makeDec(rInt(1,3));
+    aStr=bStr=i+'.'+dec;
+
+  } else if(type==='tenths'){
+    // Різняться лише в десятих, решта однакова
+    const i=rInt(0,20), extra=rInt(0,2);
+    let dA=rD(),dB; do{dB=rD();}while(dA===dB);
+    let tail=''; for(let k=0;k<extra;k++) tail+=rD();
+    aStr=i+'.'+dA+tail; bStr=i+'.'+dB+tail;
+
+  } else if(type==='hundredths'){
+    // Десяті однакові, різняться соті
+    const i=rInt(0,20), d0=rD(), extra=rInt(0,1);
+    let dA=rD(),dB; do{dB=rD();}while(dA===dB);
+    let tail=''; for(let k=0;k<extra;k++) tail+=rD();
+    aStr=i+'.'+d0+dA+tail; bStr=i+'.'+d0+dB+tail;
+
+  } else if(type==='thousandths'){
+    // Десяті та соті однакові, різняться тисячні
+    const i=rInt(0,20), d0=rD(), d1=rD();
+    let dA=rD(),dB; do{dB=rD();}while(dA===dB);
+    aStr=i+'.'+d0+d1+dA; bStr=i+'.'+d0+d1+dB;
+
+  } else if(type==='mixed_len'){
+    // Різна кількість цифр після крапки — один може бути «довшим»
+    const i=rInt(0,20);
+    const lA=rInt(1,3), lB=rInt(1,3);
+    aStr=i+'.'+makeDec(lA);
+    bStr=i+'.'+makeDec(lB);
+    // якщо вийшли рівними — змінюємо останню цифру B
+    if(parseFloat(aStr)===parseFloat(bStr)){
+      const arr=bStr.split('.');
+      const dec=arr[1].split('');
+      const pos=dec.length-1;
+      dec[pos]=dec[pos]==='9'?'8':String(parseInt(dec[pos])+1);
+      bStr=arr[0]+'.'+dec.join('');
+    }
+
+  } else { // int_diff
+    let i1=rInt(0,20),i2; do{i2=rInt(0,20);}while(i2===i1);
+    const pl=rInt(1,3);
+    aStr=i1+'.'+makeDec(pl); bStr=i2+'.'+makeDec(pl);
+  }
+
+  return [aStr,bStr];
+}
+
+// ── розкладання ──────────────────────────────────────────────────────
+const PNAME={
+  3:'Тисячі',2:'Сотні',1:'Десятки',0:'Одиниці',
+  '-1':'Десяті','-2':'Соті','-3':'Тисячні','-4':'Десятитисячні'
+};
+
+function decompose(str){
+  const [iS,dS='']=str.split('.');
+  const parts=[];
+  for(let i=0;i<iS.length;i++){
+    const pos=iS.length-1-i;
+    parts.unshift({pos:i, name:PNAME[i]||('×10^'+i), digit:parseInt(iS[pos])});
+  }
+  for(let i=0;i<dS.length;i++){
+    const p=-(i+1);
+    parts.push({pos:p, name:PNAME[String(p)]||('×10^'+p), digit:parseInt(dS[i])});
+  }
+  return parts;
+}
+
+function findDeciding(a,b){
+  const mA={},mB={};
+  for(const p of decompose(a)) mA[p.pos]=p.digit;
+  for(const p of decompose(b)) mB[p.pos]=p.digit;
+  const all=[...new Set([...Object.keys(mA),...Object.keys(mB)].map(Number))].sort((x,y)=>y-x);
+  for(const pos of all){ if((mA[pos]??0)!==(mB[pos]??0)) return pos; }
+  return null;
+}
+
+function buildHintRows(a,b){
+  const mA={},mB={},nm={};
+  for(const p of decompose(a)){mA[p.pos]=p.digit; nm[p.pos]=p.name;}
+  for(const p of decompose(b)){mB[p.pos]=p.digit; nm[p.pos]=p.name;}
+  const dec=findDeciding(a,b);
+  const all=[...new Set([...Object.keys(mA),...Object.keys(mB)].map(Number))].sort((x,y)=>y-x);
+  return all.map(pos=>({name:nm[pos],dA:mA[pos]??0,dB:mB[pos]??0,isDeciding:pos===dec}));
+}
+
+// ── стан ─────────────────────────────────────────────────────────────
+let state={q:0,ok:0,err:0,streak:0,sign:null,a:'',b:'',done:false};
+
+function selectSign(s){
+  if(state.done) return;
+  state.sign=s;
+  document.getElementById('btnLt').classList.toggle('selected',s==='<');
+  document.getElementById('btnEq').classList.toggle('selected',s==='=');
+  document.getElementById('btnGt').classList.toggle('selected',s==='>');
+}
+
+function cSign(a,b){
+  const na=parseFloat(a),nb=parseFloat(b);
+  return na<nb?'<':na>nb?'>':'=';
+}
+
+const OKS=['Правильно! 🎉','Чудово! 👏','Так тримати! ⭐','Молодець! 🌟','Відмінно! 🚀','Супер! 💪'];
+
+function checkAnswer(){
+  if(!state.sign){alert('Оберіть знак порівняння!');return;}
+  if(state.done) return;
+  state.done=true;
+  const correct=cSign(state.a,state.b);
+  const isOk=state.sign===correct;
+  if(isOk){state.ok++;state.streak++;}
+  else{state.err++;state.streak=0;}
+  state.q++;
+  // оновити лічильники
+  document.getElementById('scoreCorrect').textContent=state.ok;
+  document.getElementById('scoreWrong').textContent=state.err;
+  document.getElementById('scoreTotal').textContent=state.q;
+  // streak
+  const sb=document.getElementById('streakBadge');
+  if(isOk&&state.streak>=3){
+    sb.textContent='🔥 '+state.streak+' поспіль!';
+    sb.style.display='block';
+  } else { sb.style.display='none'; }
+  // фідбек
+  document.getElementById('feedback').classList.add('show');
+  document.getElementById('badgeOk').style.display=isOk?'flex':'none';
+  document.getElementById('badgeFail').style.display=isOk?'none':'flex';
+  document.getElementById('hintBox').style.display=isOk?'none':'block';
+  if(isOk){
+    document.getElementById('okText').textContent=OKS[Math.floor(Math.random()*OKS.length)];
+  } else {
+    buildHintTable(state.a,state.b,correct);
+  }
+  document.getElementById('checkBtn').style.display='none';
+}
+
+function buildHintTable(a,b,sign){
+  document.getElementById('colA').textContent=a;
+  document.getElementById('colB').textContent=b;
+  const rows=buildHintRows(a,b);
+  const tbody=document.getElementById('hintBody');
+  tbody.innerHTML='';
+  for(const row of rows){
+    const tr=document.createElement('tr');
+    const tn=document.createElement('td');
+    tn.textContent=row.name;
+    if(row.isDeciding) tn.innerHTML+=' <span class="decide-label">тут</span>';
+    tr.appendChild(tn);
+    const ta=document.createElement('td');
+    ta.innerHTML=row.isDeciding?`<span class="deciding">${row.dA}</span>`:row.dA;
+    tr.appendChild(ta);
+    const tb=document.createElement('td');
+    tb.innerHTML=row.isDeciding?`<span class="deciding">${row.dB}</span>`:row.dB;
+    tr.appendChild(tb);
+    tbody.appendChild(tr);
+  }
+  document.getElementById('correctNote').innerHTML=
+    `Правильна відповідь: <strong>${a} ${sign} ${b}</strong>`;
+}
+
+function nextQuestion(){ newQuestion(); }
+
+function newQuestion(){
+  state.done=false; state.sign=null;
+  const [a,b]=generatePair();
+  state.a=a; state.b=b;
+  document.getElementById('numA').textContent=a;
+  document.getElementById('numB').textContent=b;
+  ['btnLt','btnEq','btnGt'].forEach(id=>document.getElementById(id).classList.remove('selected'));
+  document.getElementById('feedback').classList.remove('show');
+  document.getElementById('checkBtn').style.display='block';
+  if(state.streak<3) document.getElementById('streakBadge').style.display='none';
+}
+
+newQuestion();
+</script>
+</body>
+</html>
